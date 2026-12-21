@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  --ivory: #F5F1E8;
+  --forest: #244B3B;
+  --tan: #D5A66B;
+  --charcoal: #252525;
+}
+
+@theme inline {
+  --color-ivory: var(--ivory);
+  --color-forest: var(--forest);
+  --color-tan: var(--tan);
+  --color-charcoal: var(--charcoal);
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-space-grotesk);
+}
+
+body {
+  background: var(--ivory);
+  color: var(--charcoal);
+}
