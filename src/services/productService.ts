@@ -4,7 +4,7 @@ import type { PagedResult, ProductDetail, ProductSummary } from '@/types';
 export interface ProductFilter {
   search?: string;
   categoryId?: string;
-  brandId?: string;
+  brandIds?: string[];
   condition?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -19,7 +19,12 @@ export interface ProductFilter {
 function toQueryString(filter: ProductFilter): string {
   const params = new URLSearchParams();
   Object.entries(filter).forEach(([k, v]) => {
-    if (v !== undefined && v !== null) params.set(k, String(v));
+    if (v === undefined || v === null) return;
+    if (Array.isArray(v)) {
+      v.forEach((item) => params.append(k, String(item)));
+    } else {
+      params.set(k, String(v));
+    }
   });
   const qs = params.toString();
   return qs ? `?${qs}` : '';

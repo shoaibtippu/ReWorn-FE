@@ -30,6 +30,7 @@ export interface AuthUser {
 export function decodeUser(token: string): AuthUser | null {
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp && payload.exp * 1000 < Date.now()) return null;
     const raw = payload[ROLE_CLAIM];
     const roles: string[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
     return { userId: payload.userId ?? payload.sub, email: payload.email, roles };

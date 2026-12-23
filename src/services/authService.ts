@@ -22,6 +22,6 @@ export const authService = {
   resetPassword: (token: string, email: string, newPassword: string) =>
     api.post<void>('/api/v1/account/reset-password', { token, email, newPassword }),
 
-  googleSignIn: (idToken: string) =>
-    api.post<LoginResponse>('/api/v1/account/google-signin', { idToken }),
+  googleSignIn: (accessToken: string) =>
+    api.post<LoginResponse>('/api/v1/account/google-signin', { accessToken }),
 };
