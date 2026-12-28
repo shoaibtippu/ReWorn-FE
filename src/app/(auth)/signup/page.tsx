@@ -121,7 +121,7 @@ function SignupForm() {
         </motion.div>
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.64 }}>
-          <GoogleSignInButton onSuccess={() => router.push(redirect)} />
+          <GoogleSignInButton onSuccess={() => { window.location.href = redirect; }} />
         </motion.div>
       </form>
 

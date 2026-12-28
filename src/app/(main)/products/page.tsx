@@ -1,9 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, SlidersHorizontal, X, ChevronDown, ArrowUpDown } from 'lucide-react';
+import { Search, SlidersHorizontal, X, ChevronDown, ArrowUpDown, Check } from 'lucide-react';
 import { productService, type ProductFilter } from '@/services/productService';
 import { brandService } from '@/services/brandService';
 import { api } from '@/lib/apiClient';
@@ -19,6 +19,70 @@ const SORT_OPTIONS = [
   { value: 'views',      label: 'Most viewed',          sortBy: 'views',      sortAscending: false },
   { value: 'wishlist',   label: 'Most wishlisted',      sortBy: 'wishlist',   sortAscending: false },
 ];
+
+// ── Custom sort dropdown ──────────────────────────────────────────────────────
+function SortDropdown({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const current = SORT_OPTIONS.find(o => o.value === value) ?? SORT_OPTIONS[0];
+
+  useEffect(() => {
+    if (!open) return;
+    function handler(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border-2 border-charcoal/10 hover:border-charcoal/25 transition-all text-sm font-medium text-charcoal shadow-sm"
+      >
+        <ArrowUpDown size={13} className="text-charcoal/40 shrink-0" />
+        <span>{current.label}</span>
+        <ChevronDown
+          size={13}
+          className={`text-charcoal/40 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+            className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-xl border border-charcoal/8 z-50 overflow-hidden py-1.5"
+          >
+            {SORT_OPTIONS.map(opt => {
+              const active = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => { onChange(opt.value); setOpen(false); }}
+                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm transition-colors ${
+                    active
+                      ? 'bg-charcoal/5 text-charcoal font-semibold'
+                      : 'text-charcoal/60 hover:bg-charcoal/4 hover:text-charcoal'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {active && <Check size={13} className="text-forest shrink-0" />}
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 function sortKey(filter: ProductFilter) {
   if (!filter.sortBy) return '';
@@ -94,10 +158,11 @@ export default function ProductsPage() {
     staleTime: Infinity,
   });
 
-  // Products
-  const { data, isLoading, isError } = useQuery({
+  // Products — keep previous data visible while re-fetching so there's no skeleton flash on sort/filter change
+  const { data, isLoading, isFetching, isError } = useQuery({
     queryKey: ['products', filter],
     queryFn: () => productService.getProducts(filter),
+    placeholderData: (prev) => prev,
   });
 
   // Chips
@@ -117,11 +182,16 @@ export default function ProductsPage() {
     setSearchDraft('');
   }, []);
 
-  // Sort
+  // Sort — clear sortAscending when "Newest first" (no sortBy) to avoid sending confusing params to backend
   const currentSort = sortKey(filter);
   function handleSort(val: string) {
     const opt = SORT_OPTIONS.find(o => o.value === val) ?? SORT_OPTIONS[0];
-    setFilter(f => ({ ...f, sortBy: opt.sortBy, sortAscending: opt.sortAscending, pageNumber: 1 }));
+    setFilter(f => ({
+      ...f,
+      sortBy: opt.sortBy,
+      sortAscending: opt.sortBy ? opt.sortAscending : undefined,
+      pageNumber: 1,
+    }));
   }
 
   const activeFilterCount = chips.filter(c => c.key !== 'search').length;
@@ -218,25 +288,16 @@ export default function ProductsPage() {
                 )}
               </button>
 
-              <span className="text-sm text-charcoal/50">
+              <span className="text-sm text-charcoal/50 flex items-center gap-2">
                 {isLoading ? 'Loading…' : data ? `${data.totalCount.toLocaleString()} items` : ''}
+                {isFetching && !isLoading && (
+                  <span className="w-3.5 h-3.5 border-2 border-charcoal/15 border-t-charcoal/50 rounded-full animate-spin inline-block" />
+                )}
               </span>
             </div>
 
             {/* Sort */}
-            <div className="relative flex items-center gap-1.5">
-              <ArrowUpDown size={13} className="text-charcoal/40 shrink-0" />
-              <select
-                value={currentSort}
-                onChange={e => handleSort(e.target.value)}
-                className="appearance-none bg-transparent text-sm font-medium text-charcoal pr-5 focus:outline-none cursor-pointer"
-              >
-                {SORT_OPTIONS.map(o => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-              <ChevronDown size={12} className="absolute right-0 text-charcoal/40 pointer-events-none" />
-            </div>
+            <SortDropdown value={currentSort} onChange={handleSort} />
           </div>
 
           {/* Loading skeleton */}
@@ -285,7 +346,7 @@ export default function ProductsPage() {
           {/* Grid */}
           {data && data.items.length > 0 && (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className={`grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-5 transition-opacity duration-200 ${isFetching && !isLoading ? 'opacity-60' : 'opacity-100'}`}>
                 {data.items.map((product, i) => (
                   <ProductCard key={product.id} product={product} index={i} />
                 ))}

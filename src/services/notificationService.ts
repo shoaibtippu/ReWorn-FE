@@ -11,5 +11,6 @@ export interface NotificationItem {
 
 export const notificationService = {
   getNotifications: () => api.get<NotificationItem[]>('/api/v1/notifications'),
+  markRead: (id: string) => api.post<void>(`/api/v1/notifications/${id}/read`, {}),
   markAllRead: () => api.post<void>('/api/v1/notifications/mark-all-read', {}),
 };

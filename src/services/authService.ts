@@ -24,4 +24,18 @@ export const authService = {
 
   googleSignIn: (accessToken: string) =>
     api.post<LoginResponse>('/api/v1/account/google-signin', { accessToken }),
+
+  uploadAvatar: async (file: File): Promise<{ imageUrl: string }> => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+    const formData = new FormData();
+    formData.append('file', file);
+    const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:5000';
+    const res = await fetch(`${base}/api/v1/account/profile/avatar`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (!res.ok) throw new Error(await res.text().catch(() => 'Upload failed.'));
+    return res.json();
+  },
 };

@@ -91,6 +91,7 @@ export interface ProductDetail {
   brandName: string | null;
   sellerId: string;
   sellerDisplayName: string;
+  sellerUsername: string | null;
   sellerImageUrl: string | null;
   sellerIsVerified: boolean;
   imageUrls: string[];

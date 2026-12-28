@@ -6,6 +6,72 @@ import { ChevronDown, ChevronRight, Search, X, MapPin, Check } from 'lucide-reac
 import type { ProductFilter } from '@/services/productService';
 import type { Category, Brand } from '@/types';
 
+// ── Category icon map (fuzzy-matched on name) ─────────────────────────────────
+const CATEGORY_ICON_MAP: [string, string][] = [
+  ['women',      '👗'],
+  ['girl',       '👗'],
+  ['dress',      '👗'],
+  ['men',        '👔'],
+  ['boy',        '👔'],
+  ['shirt',      '👕'],
+  ['kid',        '🧒'],
+  ['child',      '🧒'],
+  ['baby',       '👶'],
+  ['toddler',    '👶'],
+  ['bag',        '👜'],
+  ['purse',      '👜'],
+  ['handbag',    '👜'],
+  ['backpack',   '🎒'],
+  ['shoe',       '👟'],
+  ['footwear',   '👟'],
+  ['sneaker',    '👟'],
+  ['heel',       '👠'],
+  ['accessori',  '💍'],
+  ['jewel',      '💎'],
+  ['watch',      '⌚'],
+  ['sunglass',   '🕶️'],
+  ['hat',        '🧢'],
+  ['scarf',      '🧣'],
+  ['electronic', '📱'],
+  ['gadget',     '💻'],
+  ['phone',      '📱'],
+  ['laptop',     '💻'],
+  ['sport',      '⚽'],
+  ['fitness',    '🏋️'],
+  ['gym',        '🏋️'],
+  ['home',       '🏠'],
+  ['decor',      '🪴'],
+  ['furniture',  '🛋️'],
+  ['kitchen',    '🍳'],
+  ['beauty',     '💄'],
+  ['skincare',   '🧴'],
+  ['makeup',     '💄'],
+  ['perfume',    '🌸'],
+  ['book',       '📚'],
+  ['stationery', '✏️'],
+  ['toy',        '🧸'],
+  ['game',       '🎮'],
+  ['art',        '🎨'],
+  ['vintage',    '🕰️'],
+  ['traditional','🧕'],
+  ['kurta',      '🧕'],
+  ['shalwar',    '🧕'],
+  ['outwear',    '🧥'],
+  ['jacket',     '🧥'],
+  ['coat',       '🧥'],
+  ['trouser',    '👖'],
+  ['pant',       '👖'],
+  ['jeans',      '👖'],
+];
+
+function getCategoryIcon(name: string): string {
+  const lower = name.toLowerCase();
+  for (const [keyword, icon] of CATEGORY_ICON_MAP) {
+    if (lower.includes(keyword)) return icon;
+  }
+  return '🏷️';
+}
+
 const CONDITIONS = [
   { value: 'BrandNew', label: 'Brand New' },
   { value: 'LikeNew',  label: 'Like New' },
@@ -262,11 +328,12 @@ export default function ProductFilters({ value, onChange, categories, brands, on
             <button
               type="button"
               onClick={() => update({ categoryId: undefined })}
-              className={`w-full text-left px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`w-full text-left px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
                 !value.categoryId ? 'bg-charcoal text-white' : 'text-charcoal/60 hover:bg-charcoal/5 hover:text-charcoal'
               }`}
             >
-              All categories
+              <span className="text-base leading-none">🛍️</span>
+              <span>All categories</span>
             </button>
             {categories.map(cat => {
               const isCatSelected = value.categoryId === cat.id;
@@ -279,13 +346,14 @@ export default function ProductFilters({ value, onChange, categories, brands, on
                   <button
                     type="button"
                     onClick={() => update({ categoryId: cat.id })}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-sm transition-colors flex items-center justify-between gap-1 ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-sm transition-colors flex items-center gap-2 ${
                       isCatSelected ? 'bg-charcoal text-white font-medium'
                       : isChildSelected ? 'text-charcoal font-medium bg-charcoal/5'
                       : 'text-charcoal/60 hover:bg-charcoal/5 hover:text-charcoal'
                     }`}
                   >
-                    <span>{cat.name}</span>
+                    <span className="text-base leading-none shrink-0">{getCategoryIcon(cat.name)}</span>
+                    <span className="flex-1 text-left">{cat.name}</span>
                     {hasChildren && (
                       <ChevronRight
                         size={12}

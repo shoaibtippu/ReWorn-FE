@@ -27,7 +27,7 @@ function LoginForm() {
     try {
       const res = await authService.login(data.email, data.password);
       saveAuth(res.accessToken);
-      router.push(searchParams.get('redirect') ?? '/');
+      window.location.href = searchParams.get('redirect') ?? '/';
     } catch (err) {
       setError('root', { message: err instanceof Error ? err.message : 'Invalid credentials.' });
     }
@@ -114,7 +114,7 @@ function LoginForm() {
       </motion.div>
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.56 }}>
-        <GoogleSignInButton onSuccess={() => router.push(searchParams.get('redirect') ?? '/')} />
+        <GoogleSignInButton onSuccess={() => { window.location.href = searchParams.get('redirect') ?? '/'; }} />
       </motion.div>
     </form>
 

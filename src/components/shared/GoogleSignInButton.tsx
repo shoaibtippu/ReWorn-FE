@@ -26,15 +26,15 @@ export default function GoogleSignInButton({ onSuccess }: Props) {
 
   const startGoogleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
-      setLoading(true);
+      // loading is already true from button click
       setError(null);
       try {
         const res = await authService.googleSignIn(tokenResponse.access_token);
         saveAuth(res.accessToken);
         onSuccess?.();
+        // Don't reset loading — we're navigating away; keeping it true prevents double-fire
       } catch {
         setError('Sign-in failed. Please try again.');
-      } finally {
         setLoading(false);
       }
     },
@@ -42,13 +42,24 @@ export default function GoogleSignInButton({ onSuccess }: Props) {
       setError('Google sign-in failed. Please try again.');
       setLoading(false);
     },
+    onNonOAuthError: () => {
+      // User closed the popup or cancelled — reset so they can try again
+      setLoading(false);
+    },
   });
+
+  function handleClick() {
+    if (loading) return;
+    setError(null);
+    setLoading(true);
+    startGoogleLogin();
+  }
 
   return (
     <div className="space-y-2.5">
       <button
         type="button"
-        onClick={() => { setError(null); startGoogleLogin(); }}
+        onClick={handleClick}
         disabled={loading}
         className="
           group relative w-full h-[44px] flex items-center justify-center gap-3
