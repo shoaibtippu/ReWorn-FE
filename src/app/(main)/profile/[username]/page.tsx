@@ -17,11 +17,12 @@ export default function PublicProfilePage() {
     enabled: !!username,
   });
 
-  const { data: products } = useQuery({
+  const { data: productsPage } = useQuery({
     queryKey: ['seller-products', profile?.id],
-    queryFn: () => api.get<ProductSummary[]>(`/api/v1/products?sellerId=${profile?.id}`),
+    queryFn: () => api.get<{ data: ProductSummary[] }>(`/api/v1/products?sellerId=${profile?.id}&pageSize=50`),
     enabled: !!profile?.id,
   });
+  const products = productsPage?.data;
 
   if (isLoading) return <div className="max-w-4xl mx-auto px-4 py-10 animate-pulse">Loading…</div>;
   if (!profile) return <div className="max-w-4xl mx-auto px-4 py-10 text-center">User not found.</div>;

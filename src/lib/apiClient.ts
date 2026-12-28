@@ -5,8 +5,9 @@ type RequestOptions = Omit<RequestInit, 'body'> & { body?: unknown };
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, ...rest } = options;
 
+  const isBodyRequest = options.body !== undefined;
   const headers: HeadersInit = {
-    'Content-Type': 'application/json',
+    ...(isBodyRequest ? { 'Content-Type': 'application/json' } : {}),
     ...options.headers,
   };
 
@@ -20,6 +21,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+
+  if (res.status === 401) {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('access_token');
+      document.cookie = 'access_token=; path=/; max-age=0';
+      window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+    }
+    throw new Error('Session expired. Please log in again.');
+  }
 
   if (!res.ok) {
     const message = await res.text().catch(() => res.statusText);

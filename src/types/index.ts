@@ -43,7 +43,7 @@ export interface Brand {
   name: string;
   slug: string;
   logoUrl?: string;
-  isActive: boolean;
+  isActive?: boolean;
 }
 
 export interface ProductImage {
@@ -60,6 +60,7 @@ export interface ProductSummary {
   condition: ProductCondition;
   status: ProductStatus;
   coverImageUrl: string | null;
+  imageUrls: string[];
   city: string | null;
   categoryName: string | null;
   brandName: string | null;
@@ -90,6 +91,7 @@ export interface ProductDetail {
   brandName: string | null;
   sellerId: string;
   sellerDisplayName: string;
+  sellerUsername: string | null;
   sellerImageUrl: string | null;
   sellerIsVerified: boolean;
   imageUrls: string[];

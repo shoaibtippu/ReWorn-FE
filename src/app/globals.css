@@ -16,6 +16,10 @@
   --font-display: var(--font-space-grotesk);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--ivory);
   color: var(--charcoal);

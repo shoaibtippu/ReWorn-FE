@@ -5,14 +5,27 @@ const PROTECTED = ['/account', '/messages'];
 const ADMIN_ONLY = ['/admin'];
 const ROLE_CLAIM = 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role';
 
-function decodeRoles(token: string): string[] {
+function decodePayload(token: string): Record<string, unknown> | null {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const raw = payload[ROLE_CLAIM];
-    return Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return JSON.parse(atob(token.split('.')[1]));
   } catch {
-    return [];
+    return null;
   }
+}
+
+function isTokenValid(token: string): boolean {
+  const payload = decodePayload(token);
+  if (!payload) return false;
+  const exp = payload.exp as number | undefined;
+  if (!exp) return false;
+  return exp * 1000 > Date.now();
+}
+
+function decodeRoles(token: string): string[] {
+  const payload = decodePayload(token);
+  if (!payload) return [];
+  const raw = payload[ROLE_CLAIM] as string | string[] | undefined;
+  return Array.isArray(raw) ? raw : raw ? [raw] : [];
 }
 
 export function middleware(request: NextRequest) {
@@ -22,11 +35,18 @@ export function middleware(request: NextRequest) {
   const needsAuth = PROTECTED.some((p) => pathname.startsWith(p));
   const needsAdmin = ADMIN_ONLY.some((p) => pathname.startsWith(p));
 
-  if ((needsAuth || needsAdmin) && !token) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.searchParams.set('redirect', pathname);
-    return NextResponse.redirect(url);
+  if (needsAuth || needsAdmin) {
+    if (!token || !isTokenValid(token)) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/login';
+      url.searchParams.set('redirect', pathname);
+      const res = NextResponse.redirect(url);
+      if (token && !isTokenValid(token)) {
+        // Clear the stale cookie so the client also sees the logged-out state
+        res.cookies.delete('access_token');
+      }
+      return res;
+    }
   }
 
   if (needsAdmin && token) {
